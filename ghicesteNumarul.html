@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Ghicește Numărul!</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+        input, button { font-size: 1.2em; margin: 10px; }
+        #result { font-size: 1.3em; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Ghicește Numărul!</h1>
+    <p>Calculatorul a ales un număr între <b>1</b> și <b>10</b>. Poți să-l ghicești?</p>
+    <input type="number" id="guess" min="1" max="10" placeholder="Scrie un număr...">
+    <button onclick="checkGuess()">Ghicește!</button>
+    <div id="result"></div>
+    <script>
+        let secret = Math.floor(Math.random() * 10) + 1;
+        function checkGuess() {
+            const guess = Number(document.getElementById('guess').value);
+            if (!guess || guess < 1 || guess > 10) {
+                document.getElementById('result').textContent = 'Te rog scrie un număr între 1 și 10!';
+                return;
+            }
+            if (guess === secret) {
+                document.getElementById('result').textContent = 'Bravo, Teodor! Ai ghicit!';
+            } else if (guess < secret) {
+                document.getElementById('result').textContent = 'Numărul e mai mare! Încearcă din nou!';
+            } else {
+                document.getElementById('result').textContent = 'Numărul e mai mic! Încearcă din nou!';
+            }
+        }
+    </script>
+</body>
+</html>

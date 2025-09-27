@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Flappy Bird</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #87CEEB;
+            /* Sky blue background */
+        }
+
+        canvas {
+            border: 2px solid #000;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Bird settings
+        let birdX = 100;
+        let birdY = 200;
+        let birdSize = 20;
+        let birdSpeed = 0;
+        const gravity = 0.1; // Low gravity for slow falling
+        const flap = -5; // How high the bird jumps
+
+        // Obstacle settings
+        let obstacleX = 400;
+        let obstacleY = 300;
+        let obstacleWidth = 40;
+        let obstacleHeight = 100;
+
+        function drawBird() {
+            ctx.fillStyle = 'yellow';
+            ctx.fillRect(birdX, birdY, birdSize, birdSize); // Draw bird as a square
+        }
+
+        function drawObstacle() {
+            ctx.fillStyle = 'green';
+            ctx.fillRect(obstacleX, obstacleY, obstacleWidth, obstacleHeight); // Draw obstacle
+        }
+
+        function update() {
+            birdSpeed += gravity; // Bird falls
+            birdY += birdSpeed; // Update bird position
+            obstacleX -= 2; // Move obstacle left
+
+            // Reset obstacle when it goes off screen
+            if (obstacleX < -obstacleWidth) {
+                obstacleX = 400;
+                obstacleY = 200 + Math.random() * 100; // Random position
+            }
+
+            // Simple collision check
+            if (
+                birdX + birdSize > obstacleX &&
+                birdX < obstacleX + obstacleWidth &&
+                birdY + birdSize > obstacleY &&
+                birdY < obstacleY + obstacleHeight
+            ) {
+                birdY = 200; // Reset bird position
+                birdSpeed = 0;
+                obstacleX = 400; // Reset obstacle
+            }
+
+            // Keep bird on screen
+            if (birdY > 400 - birdSize) birdY = 400 - birdSize;
+            if (birdY < 0) birdY = 0;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, 400, 400); // Clear canvas
+            drawBird();
+            drawObstacle();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Flap when pressing spacebar
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ShiftRight') {
+                birdSpeed = flap;
+            }
+        });
+
+        gameLoop();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicație Cookie pentru Teodor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background: linear-gradient(to bottom, #f7e4bc, #f0f0f0);
+            cursor:pointer;
+        }
+
+     
+
+        .text {
+             font-size: 2.5em;
+            font-weight: bold;
+            color: #5c4033;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+      
+
+        .cookie {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background-image: url('cookie.svg');
+            /* Calea către imagine */
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            transition: transform 0.2s ease-in-out;
+            cursor: pointer;
+        }
+
+ 
+
+        .cookie::before {
+            width: 15px;
+            height: 10px;
+            top: 20px;
+            left: 50px;
+            transform: rotate(30deg);
+        }
+
+        .cookie::after {
+            width: 12px;
+            height: 8px;
+            top: 50px;
+            left: 20px;
+            transform: rotate(-45deg);
+        }
+
+        .cookie:hover {
+            transform: scale(1.15) rotate(5deg);
+        }
+
+        /* Animație pentru click */
+        @keyframes explode {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.5) rotate(10deg);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: scale(2) rotate(20deg);
+                opacity: 0;
+            }
+        }
+
+        .exploding {
+            animation: explode 0.6s ease-out forwards;
+        }
+
+        #message {
+            width: 500px;
+            height:100px;
+            border-radius: 15px;
+            /* background:red; */
+        }
+    </style>
+</head>
+
+<body>
+    <div id="total" class="text">Total cookies: 0</div>
+    <div id="container"></div>
+    <div id="message" class="text"></div>
+
+    <script>
+        let totalCookies = 0;
+        const totalDisplay = document.getElementById('total');
+        const container = document.getElementById('container');
+ 
+
+        function createCookie() {
+            const cookie = document.createElement('div');
+            cookie.classList.add('cookie');
+
+            // Obținem dimensiunile și poziția elementului #total
+            const totalRect = totalDisplay.getBoundingClientRect();
+            const totalHeight = totalRect.height + 20; // Adăugăm o margine de siguranță
+            const totalWidth = totalRect.width + 20;
+            const totalTop = totalRect.top;
+            const totalLeft = totalRect.left;
+
+            let x, y;
+            do {
+                // Generăm poziții aleatorii
+                x = Math.random() * (window.innerWidth - 80);
+                y = Math.random() * (window.innerHeight - 80);
+            } while (
+                // Verificăm dacă poziția se suprapune peste #total
+                x >= totalLeft - 80 && x <= totalLeft + totalWidth &&
+                y >= totalTop - 80 && y <= totalTop + totalHeight
+            );
+
+            cookie.style.left = `${x}px`;
+            cookie.style.top = `${y}px`;
+
+            cookie.addEventListener('click', () => {
+                cookie.classList.add('exploding');
+                setTimeout(() => {
+                    cookie.remove();
+                }, 600);
+
+                totalCookies++;// totalCookies = totalCookies + 1
+                totalDisplay.textContent = `Total cookies: ${totalCookies}`;
+                console.log("total", totalCookies);
+                if (totalCookies >= 2) {
+                    resetGame();
+                }
+            });
+
+            container.appendChild(cookie);
+        }
+
+        setInterval(createCookie, 1000);
+
+        function resetGame() {
+         
+            const latestTotal = totalCookies; //copiem valoarea din totalCookies in latestTotal
+                totalCookies = 0;
+                totalDisplay.textContent = `Total cookies: ${totalCookies}`;
+                const cookies = document.querySelectorAll('.cookie');
+                cookies.forEach(c => c.remove());
+                document.querySelector("#message").innerText = `Felicitări! Ai ajuns la ${latestTotal} cookies. Jocul se resetează.`;
+                
+         
+
+                setTimeout(() => {
+                    document.querySelector("#message").innerText = "";
+                }, 3000)
+  
+        }
+
+        createCookie();
+
+                
+    </script>
+</body>
+
+</html>

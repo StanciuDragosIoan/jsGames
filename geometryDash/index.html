@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry Dash Clone</title>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #222; }
+        canvas { border: 2px solid #fff; }
+        #score { position: absolute; top: 20px; left: 20px; color: white; font-family: Arial, sans-serif; font-size: 24px; }
+        #gameOver { position: absolute; color: red; font-family: Arial, sans-serif; font-size: 48px; display: none; }
+    </style>
+</head>
+<body>
+    <div id="score">Score: 0</div>
+     <audio autoplay src="./ForeverBound - Stereo Madness.mp3"></audio>
+    <div id="gameOver">Game Over! Press R to Restart</div>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score');
+        const gameOverDisplay = document.getElementById('gameOver');
+
+        // Audio setup
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playJumpSound() {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.type = 'triangle';
+            oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.currentTime ? audioCtx.destination : audioCtx);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function playPortalSound() {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.2);
+            gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.currentTime ? audioCtx.destination : audioCtx);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.4);
+        }
+
+        // Game state
+        let player = {
+            x: 50,
+            y: canvas.height - 50,
+            size: 30,
+            vy: 0,
+            gravity: 5,
+            jumpPower: -1,
+            isJumping: false
+        };
+        let obstacles = [];
+        let portals = [];
+        let score = 0;
+        let gameSpeed = 5;
+        let frameCount = 0;
+        let gameOver = false;
+
+        // Generate obstacles and portals
+        function spawnObstacle() {
+            obstacles.push({
+                x: canvas.width,
+                y: canvas.height - 50,
+                width: 30,
+                height: 50,
+                type: 'spike'
+            });
+        }
+
+        function spawnPortal() {
+            portals.push({
+                x: canvas.width,
+                y: canvas.height - 100,
+                width: 20,
+                height: 50,
+                effect: 'speedBoost'
+            });
+        }
+
+        // Draw functions
+        function drawPlayer() {
+            ctx.fillStyle = '#0ff';
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+            // Add glow effect
+            ctx.shadowColor = '#0ff';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+            ctx.shadowBlur = 0;
+        }
+
+        function drawObstacles() {
+            ctx.fillStyle = '#f00';
+            obstacles.forEach(obstacle => {
+                if (obstacle.type === 'spike') {
+                    ctx.beginPath();
+                    ctx.moveTo(obstacle.x, obstacle.y + obstacle.height);
+                    ctx.lineTo(obstacle.x + obstacle.width / 2, obstacle.y);
+                    ctx.lineTo(obstacle.x + obstacle.width, obstacle.y + obstacle.height);
+                    ctx.fill();
+                }
+            });
+        }
+
+        function drawPortals() {
+            portals.forEach(portal => {
+                ctx.fillStyle = 'rgba(0, 255, 0, 0.5)';
+                ctx.fillRect(portal.x, portal.y, portal.width, portal.height);
+                // Portal particle effect
+                for (let i = 0; i < 5; i++) {
+                    ctx.fillStyle = `rgba(0, 255, 0, ${Math.random() * 0.5})`;
+                    ctx.fillRect(
+                        portal.x + Math.random() * portal.width,
+                        portal.y + Math.random() * portal.height,
+                        3, 3
+                    );
+                }
+            });
+        }
+
+        // Update game state
+        function update() {
+            if (gameOver) return;
+
+            // Player physics
+            player.vy += player.gravity;
+            player.y += player.vy;
+            if (player.y > canvas.height - player.size) {
+                player.y = canvas.height - player.size;
+                player.vy = 0;
+                player.isJumping = false;
+            }
+
+            // Move obstacles and portals
+            obstacles.forEach(obstacle => obstacle.x -= gameSpeed);
+            portals.forEach(portal => portal.x -= gameSpeed);
+
+            // Collision detection
+            obstacles.forEach(obstacle => {
+                if (
+                    player.x < obstacle.x + obstacle.width &&
+                    player.x + player.size > obstacle.x &&
+                    player.y < obstacle.y + obstacle.height &&
+                    player.y + player.size > obstacle.y
+                ) {
+                    gameOver = true;
+                    gameOverDisplay.style.display = 'block';
+                }
+            });
+
+            // Portal effects
+            portals.forEach((portal, index) => {
+                if (
+                    player.x < portal.x + portal.width &&
+                    player.x + player.size > portal.x &&
+                    player.y < portal.y + portal.height &&
+                    player.y + player.size > portal.y
+                ) {
+                    gameSpeed += 2;
+                    playPortalSound();
+                    portals.splice(index, 1);
+                }
+            });
+
+            // Remove off-screen objects
+            obstacles = obstacles.filter(obstacle => obstacle.x + obstacle.width > 0);
+            portals = portals.filter(portal => portal.x + portal.width > 0);
+
+            // Spawn new objects
+            if (frameCount % 100 === 0) spawnObstacle();
+            if (frameCount % 200 === 0) spawnPortal();
+
+            // Update score
+            score += 0.1;
+            scoreDisplay.textContent = `Score: ${Math.floor(score)}`;
+
+            frameCount++;
+        }
+
+        // Render game
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawPlayer();
+            drawObstacles();
+            drawPortals();
+        }
+
+        // Game loop
+        function gameLoop() {
+            update();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Input handling
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ShiftRight' && !player.isJumping && !gameOver) {
+                player.vy = player.jumpPower;
+                player.isJumping = true;
+                playJumpSound();
+            }
+            if (e.code === 'KeyR' && gameOver) {
+                // Reset game
+                player = { x: 50, y: canvas.height - 50, size: 30, vy: 0, gravity: 0.8, jumpPower: -12, isJumping: false };
+                obstacles = [];
+                portals = [];
+                score = 0;
+                gameSpeed = 5;
+                gameOver = false;
+                gameOverDisplay.style.display = 'none';
+            }
+        });
+
+        // Start game
+        gameLoop();
+    </script>
+</body>
+</html>
